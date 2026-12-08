@@ -1,0 +1,8 @@
+{
+  "dependencies": ["./"],
+  "graphs": {
+    "pasien": "./graph.py:graf_pasien",
+    "semua_pasien": "./graph.py:graf_semua_pasien"
+  },
+  "env": ".env"
+}

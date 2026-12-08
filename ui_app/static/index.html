@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SleepSense AI — Multi-Agent Clinical Sleep Screening</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              <path d="M15 6h3m-1.5-1.5v3"/>
+            </svg>
+          </div>
+          <div>
+            <h1>SleepSense AI</h1>
+            <p class="brand-subtitle">Multi-Agent Clinical Sleep Screening &amp; RAG Advisory</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="db-pill" title="Statistik database SQLite aktif">
+            <span class="dot-live"></span>
+            <span>SQLite:</span>
+            <strong id="header-patients">-</strong> pasien &middot;
+            <strong id="header-screenings">-</strong> skrining
+          </div>
+
+          <nav class="tab-nav" role="tablist" aria-label="Navigasi Utama">
+            <button type="button" class="tab-btn active" data-tab="tab-screening" role="tab" aria-selected="true">
+              Skrining Pasien
+            </button>
+            <button type="button" class="tab-btn" data-tab="tab-history-batch" role="tab" aria-selected="false">
+              Riwayat SQLite &amp; Uji Batch
+            </button>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ========================================================= -->
+      <!-- TAB 1: SKRINING PASIEN (graf_pasien)                      -->
+      <!-- ========================================================= -->
+      <section id="tab-screening" class="tab-panel active" role="tabpanel">
+        <div class="screening-layout">
+          <!-- Left Panel: Patient Screening Form -->
+          <aside class="card form-card">
+            <div class="card-header">
+              <div>
+                <h2>Input Skrining Pasien</h2>
+                <p class="card-desc">12 parameter biometrik &amp; gaya hidup untuk <code>graf_pasien</code></p>
+              </div>
+            </div>
+
+            <!-- Preset Bar -->
+            <div class="preset-section">
+              <span class="preset-label">Preset Kasus Cepat:</span>
+              <div class="preset-buttons">
+                <button type="button" class="preset-btn preset-safe" data-preset="healthy">
+                  Sehat (None)
+                </button>
+                <button type="button" class="preset-btn preset-insomnia" data-preset="insomnia">
+                  Insomnia
+                </button>
+                <button type="button" class="preset-btn preset-apnea" data-preset="apnea">
+                  Sleep Apnea
+                </button>
+                <button type="button" class="preset-btn preset-invalid" data-preset="invalid">
+                  Data Invalid (ERR-99)
+                </button>
+              </div>
+            </div>
+
+            <form id="screening-form" novalidate>
+              <!-- Group 1: Identitas -->
+              <div class="form-group-title">Identitas &amp; Demografi</div>
+              <div class="form-grid">
+                <div class="field field-full">
+                  <label for="person_id">Person ID</label>
+                  <div class="input-with-action">
+                    <input id="person_id" name="Person ID" type="text" value="PSN-001" placeholder="Contoh: 4, 7, 8 atau PSN-001" required />
+                    <button type="button" id="btn-lookup-patient" class="btn-secondary btn-sm" title="Muat profil pasien yang sudah ada di SQLite">
+                      Muat DB
+                    </button>
+                  </div>
+                  <small class="field-hint">Gunakan ID dari CSV (4, 7, 8) atau ID baru (PSN-001) untuk menguji memori SQLite.</small>
+                </div>
+
+                <div class="field">
+                  <label for="gender">Gender</label>
+                  <select id="gender" name="Gender">
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label for="age">Age (tahun)</label>
+                  <input id="age" name="Age" type="number" min="1" max="250" step="1" value="34" required />
+                </div>
+
+                <div class="field field-full">
+                  <label for="occupation">Occupation</label>
+                  <input id="occupation" name="Occupation" type="text" value="Software Engineer" placeholder="Contoh: Doctor, Nurse, Teacher" />
+                </div>
+              </div>
+
+              <!-- Group 2: Tidur & Gaya Hidup -->
+              <div class="form-group-title">Pola Tidur &amp; Aktivitas</div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="sleep_duration">Sleep Duration (jam)</label>
+                  <input id="sleep_duration" name="Sleep Duration" type="number" step="0.1" min="0" max="24" value="7.4" required />
+                </div>
+
+                <div class="field">
+                  <label for="quality_of_sleep">Quality of Sleep (1-10)</label>
+                  <input id="quality_of_sleep" name="Quality of Sleep" type="number" step="1" min="1" max="10" value="8" required />
+                </div>
+
+                <div class="field">
+                  <label for="physical_activity">Physical Activity Level</label>
+                  <input id="physical_activity" name="Physical Activity Level" type="number" step="1" min="0" max="180" value="65" required />
+                </div>
+
+                <div class="field">
+                  <label for="stress_level">Stress Level (1-10)</label>
+                  <input id="stress_level" name="Stress Level" type="number" step="1" min="1" max="10" value="4" required />
+                </div>
+
+                <div class="field field-full">
+                  <label for="daily_steps">Daily Steps</label>
+                  <input id="daily_steps" name="Daily Steps" type="number" step="100" min="0" max="50000" value="7500" required />
+                </div>
+              </div>
+
+              <!-- Group 3: Biometrik Klinis -->
+              <div class="form-group-title">Biometrik Klinis</div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="bmi_category">BMI Category</label>
+                  <select id="bmi_category" name="BMI Category">
+                    <option value="Normal">Normal</option>
+                    <option value="Overweight">Overweight</option>
+                    <option value="Obese">Obese</option>
+                    <option value="Underweight">Underweight</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label for="blood_pressure">Blood Pressure</label>
+                  <input id="blood_pressure" name="Blood Pressure" type="text" value="120/80" placeholder="Sistolik/Diastolik (120/80)" required />
+                </div>
+
+                <div class="field field-full">
+                  <label for="heart_rate">Heart Rate (bpm)</label>
+                  <input id="heart_rate" name="Heart Rate" type="number" step="1" min="20" max="240" value="70" required />
+                </div>
+              </div>
+
+              <!-- Group 4: Pengaturan Agen -->
+              <div class="form-group-title">Konfigurasi Eksekusi LangGraph</div>
+              <div class="engine-options">
+                <label class="toggle-row" for="use_llm">
+                  <div>
+                    <span class="toggle-title">Aktifkan LLM Reasoning &amp; Tool-Calling (<code>use_llm</code>)</span>
+                    <span class="toggle-sub">Nonaktifkan untuk mode deterministik cepat tanpa panggilan Groq API</span>
+                  </div>
+                  <input id="use_llm" type="checkbox" checked />
+                </label>
+
+                <div class="field inline-field">
+                  <label for="max_revisions">Batas Revisi Critic (<code>max_revisions</code>)</label>
+                  <input id="max_revisions" type="number" min="0" max="5" step="1" value="2" />
+                </div>
+              </div>
+
+              <div id="form-feedback" class="inline-alert hidden" role="status"></div>
+
+              <button type="submit" id="btn-run-screening" class="btn-primary btn-block">
+                <span class="btn-spinner hidden" aria-hidden="true"></span>
+                <span class="btn-label">Jalankan Skrining</span>
+              </button>
+            </form>
+          </aside>
+
+          <!-- Right Panel: Multi-Agent Results & Memory -->
+          <div class="results-column">
+            <!-- Empty State -->
+            <div id="results-empty" class="card empty-state-card">
+              <div class="empty-illustration" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/>
+                </svg>
+              </div>
+              <h3>Siap Menjalankan Skrining Multi-Agent</h3>
+              <p>
+                Isi parameter pasien di sebelah kiri atau pilih salah satu <strong>Preset Kasus Cepat</strong>, lalu klik
+                <strong>Jalankan Skrining</strong> untuk memicu alur 4-agen LangGraph:
+              </p>
+              <div class="pipeline-preview">
+                <span class="pipe-chip">1. Intake &amp; SQLite Memory</span>
+                <span class="pipe-arrow">&rarr;</span>
+                <span class="pipe-chip">2. Diagnostic ML</span>
+                <span class="pipe-arrow">&rarr;</span>
+                <span class="pipe-chip">3. Specialist RAG</span>
+                <span class="pipe-arrow">&rarr;</span>
+                <span class="pipe-chip">4. Clinical Critic</span>
+              </div>
+            </div>
+
+            <!-- Active Results Container -->
+            <div id="results-container" class="results-stack hidden">
+              <!-- ML Prediction Summary Banner -->
+              <section id="summary-banner" class="card summary-card tone-safe">
+                <div class="summary-top">
+                  <div>
+                    <div class="summary-eyebrow">Hasil Prediksi Model Random Forest</div>
+                    <div class="summary-headline">
+                      <h2 id="res-disorder">-</h2>
+                      <span id="res-risk-badge" class="status-badge">-</span>
+                    </div>
+                  </div>
+                  <div class="summary-meta-right">
+                    <div class="screening-id-pill">
+                      Screening ID: <strong id="res-screening-id">-</strong>
+                    </div>
+                    <div class="patient-chip">
+                      Pasien: <strong id="res-person-summary">-</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="confidence-block">
+                  <div class="confidence-labels">
+                    <span>Skor Keyakinan Model (<code>confidence_score</code>)</span>
+                    <strong id="res-confidence-text">0.0%</strong>
+                  </div>
+                  <div class="confidence-track">
+                    <div id="res-confidence-bar" class="confidence-fill" style="width: 0%;"></div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Agent Cards Grid -->
+              <div class="agents-grid">
+                <!-- Agent 1: Intake & Memory -->
+                <article class="card agent-card">
+                  <div class="agent-card-header">
+                    <div class="agent-title-group">
+                      <span class="agent-step">Agen 1</span>
+                      <div>
+                        <h3>Intake &amp; Memory</h3>
+                        <code class="agent-id">intake_memory_agent</code>
+                      </div>
+                    </div>
+                    <span id="res-valid-badge" class="status-badge">-</span>
+                  </div>
+                  <p id="res-validation-notes" class="agent-body-text">-</p>
+
+                  <div class="subpanel">
+                    <div class="subpanel-header">
+                      <span>Riwayat Skrining Sebelumnya (<code>patient_history</code>)</span>
+                      <span id="res-history-count" class="count-pill">0</span>
+                    </div>
+                    <div id="res-history-list" class="history-timeline"></div>
+                  </div>
+                </article>
+
+                <!-- Agent 2: Diagnostic Analyst -->
+                <article class="card agent-card">
+                  <div class="agent-card-header">
+                    <div class="agent-title-group">
+                      <span class="agent-step">Agen 2</span>
+                      <div>
+                        <h3>Diagnostic Analyst</h3>
+                        <code class="agent-id">diagnostic_analyst_agent</code>
+                      </div>
+                    </div>
+                    <span id="res-ml-mini-badge" class="status-badge status-neutral">ML + Reasoning</span>
+                  </div>
+                  <p id="res-diagnostic-reasoning" class="agent-body-text">-</p>
+                </article>
+
+                <!-- Agent 3: Specialist RAG Advisor -->
+                <article class="card agent-card agent-card-wide">
+                  <div class="agent-card-header">
+                    <div class="agent-title-group">
+                      <span class="agent-step">Agen 3</span>
+                      <div>
+                        <h3>Specialist RAG Advisor</h3>
+                        <code id="res-agent-path" class="agent-id">-</code>
+                      </div>
+                    </div>
+                    <span id="res-specialist-badge" class="status-badge">-</span>
+                  </div>
+
+                  <div class="rag-meta">
+                    <span class="rag-label">Query RAG (<code>tool_queries_used</code>):</span>
+                    <div id="res-rag-queries" class="chip-list"></div>
+                  </div>
+
+                  <div id="res-recommendation" class="recommendation-box"></div>
+
+                  <details id="res-rag-context-wrap" class="rag-context-details">
+                    <summary>Lihat Potongan Konteks RAG yang Diambil (<span id="res-rag-count">0</span>)</summary>
+                    <div id="res-rag-context" class="rag-context-list"></div>
+                  </details>
+                </article>
+
+                <!-- Agent 4: Clinical Critic -->
+                <article class="card agent-card agent-card-wide">
+                  <div class="agent-card-header">
+                    <div class="agent-title-group">
+                      <span class="agent-step">Agen 4</span>
+                      <div>
+                        <h3>Clinical Critic (Audit Loop)</h3>
+                        <code class="agent-id">clinical_critic_agent</code>
+                      </div>
+                    </div>
+                    <div class="critic-badges">
+                      <span id="res-revision-pill" class="count-pill">Revisi: 0x</span>
+                      <span id="res-critic-badge" class="status-badge">-</span>
+                    </div>
+                  </div>
+                  <p id="res-critic-feedback" class="agent-body-text">-</p>
+                </article>
+              </div>
+
+              <!-- Full Report Card -->
+              <section class="card report-card">
+                <div class="card-header">
+                  <div>
+                    <h3>Laporan Lengkap (<code>final_report</code>)</h3>
+                    <p class="card-desc">Output terstruktur dari <code>save_report_node</code> / <code>review_node</code></p>
+                  </div>
+                  <button type="button" id="btn-copy-report" class="btn-secondary btn-sm">Salin Laporan</button>
+                </div>
+                <pre id="res-final-report" class="report-pre"></pre>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 2: RIWAYAT SQLITE & UJI BATCH (graf_semua_pasien)     -->
+      <!-- ========================================================= -->
+      <section id="tab-history-batch" class="tab-panel" role="tabpanel">
+        <!-- SQLite Stats Cards -->
+        <div class="stats-grid">
+          <div class="card stat-card">
+            <span class="stat-label">Total Pasien (<code>total_patients</code>)</span>
+            <strong id="stat-total-patients" class="stat-value">-</strong>
+            <span class="stat-sub">Tabel <code>patients</code></span>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Total Skrining (<code>total_screenings</code>)</span>
+            <strong id="stat-total-screenings" class="stat-value">-</strong>
+            <span class="stat-sub">Tabel <code>screening_history</code></span>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Total Intervensi (<code>total_interventions</code>)</span>
+            <strong id="stat-total-interventions" class="stat-value">-</strong>
+            <span class="stat-sub">Tabel <code>intervention_logs</code></span>
+          </div>
+        </div>
+
+        <!-- Batch Runner Card -->
+        <section class="card batch-card">
+          <div class="card-header">
+            <div>
+              <h2>Uji Batch Multi-Pasien (<code>graf_semua_pasien</code>)</h2>
+              <p class="card-desc">Menarik sampel proporsional dari SQLite dan memprosesnya melalui alur agen.</p>
+            </div>
+          </div>
+
+          <form id="batch-form" class="batch-controls">
+            <div class="field">
+              <label for="batch_samples">Jumlah Sampel (<code>jumlah_sampel</code>)</label>
+              <input id="batch_samples" type="number" min="3" max="150" step="1" value="15" />
+            </div>
+
+            <label class="batch-check" for="batch_invalid">
+              <input id="batch_invalid" type="checkbox" checked />
+              <span>Sertakan Uji Data Invalid (<code>ERR-01</code> &amp; <code>ERR-02</code>)</span>
+            </label>
+
+            <label class="batch-check" for="batch_use_llm">
+              <input id="batch_use_llm" type="checkbox" />
+              <span>Gunakan LLM (<code>gunakan_llm</code>)</span>
+            </label>
+
+            <button type="submit" id="btn-run-batch" class="btn-primary">
+              <span class="btn-spinner hidden" aria-hidden="true"></span>
+              <span class="btn-label">Jalankan Uji Batch</span>
+            </button>
+          </form>
+
+          <div id="batch-feedback" class="inline-alert hidden" role="status"></div>
+
+          <div id="batch-results" class="batch-results hidden">
+            <div class="batch-summary-pills" id="batch-summary-pills"></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Person ID</th>
+                    <th>Validitas</th>
+                    <th>Prediksi</th>
+                    <th>Confidence</th>
+                    <th>Risiko</th>
+                    <th>Revisi</th>
+                    <th>Screening ID</th>
+                  </tr>
+                </thead>
+                <tbody id="batch-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SQLite Screening History Card -->
+        <section class="card history-card">
+          <div class="card-header history-header">
+            <div>
+              <h2>Riwayat Skrining Database (<code>data/sleepsense.db</code>)</h2>
+              <p class="card-desc">Pantau seluruh catatan skrining dan audit intervensi yang tersimpan.</p>
+            </div>
+
+            <div class="history-filters">
+              <input id="filter-person-id" type="search" placeholder="Cari Person ID (mis. 4, PSN-001)..." />
+              <select id="filter-disorder" aria-label="Filter Gangguan Tidur">
+                <option value="ALL">Semua Prediksi</option>
+                <option value="None">None (Normal)</option>
+                <option value="Insomnia">Insomnia</option>
+                <option value="Sleep Apnea">Sleep Apnea</option>
+                <option value="REVIEW">REVIEW</option>
+              </select>
+              <button type="button" id="btn-refresh-history" class="btn-secondary">Muat Ulang</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Person ID</th>
+                  <th>Prediksi</th>
+                  <th>Confidence</th>
+                  <th>Risiko</th>
+                  <th>Jalur Spesialis</th>
+                  <th>Audit Critic</th>
+                  <th>Revisi</th>
+                  <th>Waktu</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body">
+                <tr>
+                  <td colspan="10" class="table-empty">Memuat riwayat skrining...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- Detail Modal for Historical Records -->
+  <div id="detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title">Detail Skrining</h3>
+          <p id="modal-subtitle" class="card-desc"></p>
+        </div>
+        <button type="button" id="btn-close-modal" class="btn-icon" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-section">
+          <h4>Analisis Diagnostik (Agen 2)</h4>
+          <p id="modal-reasoning" class="agent-body-text"></p>
+        </div>
+        <div class="modal-section">
+          <h4>Rekomendasi Spesialis (Agen 3)</h4>
+          <div id="modal-recommendation" class="recommendation-box"></div>
+        </div>
+        <div class="modal-section">
+          <h4>Audit Clinical Critic (Agen 4)</h4>
+          <p id="modal-critic" class="agent-body-text"></p>
+        </div>
+        <div class="modal-section">
+          <h4>Laporan Lengkap (<code>final_report</code>)</h4>
+          <pre id="modal-report" class="report-pre"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
