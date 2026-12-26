@@ -229,20 +229,43 @@ def save_screening_result(
 
 
 def get_proportional_patients(total_target: int = 15) -> list[dict]:
-    """Mengambil sampel proporsional pasien langsung dari tabel SQLite patients."""
+    """Mengambil sampel pasien dengan jumlah per kelas sebanding dengan distribusi di tabel patients."""
     init_db()
-    per_class = max(1, total_target // 3)
+    labels = ("None", "Insomnia", "Sleep Apnea")
     records: list[dict] = []
 
     with get_connection() as conn:
-        for label in ("None", "Insomnia", "Sleep Apnea"):
+        counts = {
+            label: conn.execute(
+                "SELECT COUNT(*) FROM patients WHERE ground_truth_disorder = ?", (label,)
+            ).fetchone()[0]
+            for label in labels
+        }
+        total = sum(counts.values())
+        if total == 0:
+            return records
+
+        # Alokasi proporsional (sisa terbesar), minimal 1 pasien untuk tiap kelas yang ada
+        target = min(max(total_target, 3), total)
+        quota = {label: target * counts[label] / total for label in labels}
+        alloc = {label: max(1, int(quota[label])) if counts[label] else 0 for label in labels}
+        while sum(alloc.values()) < target:
+            label = max(
+                (l for l in labels if alloc[l] < counts[l]), key=lambda l: quota[l] - alloc[l]
+            )
+            alloc[label] += 1
+        while sum(alloc.values()) > target:
+            label = max((l for l in labels if alloc[l] > 1), key=lambda l: alloc[l] - quota[l])
+            alloc[label] -= 1
+
+        for label in labels:
             rows = conn.execute(
                 """
                 SELECT * FROM patients
                 WHERE ground_truth_disorder = ?
                 LIMIT ?
                 """,
-                (label, per_class),
+                (label, alloc[label]),
             ).fetchall()
             for r in rows:
                 records.append(

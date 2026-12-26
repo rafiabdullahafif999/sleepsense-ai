@@ -260,7 +260,10 @@ def _run_agentic_rag_advisor(
             if tool_calls:
                 messages.append(ai_msg)
                 for tc in tool_calls:
-                    q = tc.get("args", {}).get("query", default_query)
+                    llm_query = tc.get("args", {}).get("query", "")
+                    # Kata kunci jalur (bahasa Indonesia) digabung karena TF-IDF hanya mencocokkan kata,
+                    # sedangkan query dari LLM bisa berbahasa Inggris.
+                    q = f"{default_query} {llm_query}".strip()
                     queries_used.append(q)
                     tool_output = search_sleep_hygiene_rag_tool.invoke({"query": q})
                     retrieved_chunks.append(tool_output)
